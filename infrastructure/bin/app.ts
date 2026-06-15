@@ -30,5 +30,5 @@ new IdpStack(app, 'IdpStack', {
   ociCompartmentOcid: required('OCI_COMPARTMENT_OCID'),
   ociFingerprint: required('OCI_FINGERPRINT'),
   ociGenaiRegion: process.env.OCI_GENAI_REGION ?? 'eu-frankfurt-1',
-  ociGenaiModel: process.env.OCI_GENAI_MODEL ?? 'cohere.command-r-plus-08-2024',
+  ociGenaiModel: process.env.OCI_GENAI_MODEL ?? 'meta.llama-3.3-70b-instruct',
 });

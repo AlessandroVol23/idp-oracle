@@ -2,21 +2,21 @@ import type { DocType } from '@idp/shared';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { z } from 'zod';
 import { invoiceFields } from './invoice.js';
-import { contractFields } from './contract.js';
-import { cvFields } from './cv.js';
+import { purchaseOrderFields } from './purchase-order.js';
+import { receiptFields } from './receipt.js';
 
 export const fieldsSchemaByType = {
   invoice: invoiceFields,
-  contract: contractFields,
-  cv: cvFields,
+  purchase_order: purchaseOrderFields,
+  receipt: receiptFields,
 } as const;
 
 export type ExtractableDocType = keyof typeof fieldsSchemaByType;
 
 export type FieldsByType = {
   invoice: z.infer<typeof invoiceFields>;
-  contract: z.infer<typeof contractFields>;
-  cv: z.infer<typeof cvFields>;
+  purchase_order: z.infer<typeof purchaseOrderFields>;
+  receipt: z.infer<typeof receiptFields>;
 };
 
 export function getFieldsSchema<T extends ExtractableDocType>(
@@ -33,5 +33,5 @@ export function getJsonSchemaForType(docType: ExtractableDocType): object {
 }
 
 export function isExtractable(docType: DocType): docType is ExtractableDocType {
-  return docType === 'invoice' || docType === 'contract' || docType === 'cv';
+  return docType === 'invoice' || docType === 'purchase_order' || docType === 'receipt';
 }

@@ -56,14 +56,15 @@ const STATUS_TONE: Record<string, string> = {
 
 const TYPE_TONE: Record<string, string> = {
   invoice: 'bg-amber-100 text-amber-800',
-  contract: 'bg-purple-100 text-purple-800',
-  cv: 'bg-emerald-100 text-emerald-800',
+  purchase_order: 'bg-purple-100 text-purple-800',
+  receipt: 'bg-emerald-100 text-emerald-800',
   unknown: 'bg-slate-100 text-slate-700',
 };
 
 export function Badge({ children, tone }: { children: ReactNode; tone: 'status' | 'type'; }) {
   const value = String(children);
   const tone_map = tone === 'status' ? STATUS_TONE : TYPE_TONE;
+  const label = tone === 'type' ? value.replace(/_/g, ' ') : value;
   return (
     <span
       className={classes(
@@ -71,7 +72,7 @@ export function Badge({ children, tone }: { children: ReactNode; tone: 'status' 
         tone_map[value] ?? 'bg-slate-100 text-slate-700',
       )}
     >
-      {value}
+      {label}
     </span>
   );
 }

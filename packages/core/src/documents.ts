@@ -38,10 +38,10 @@ async function fieldsForDoc(doc: DocumentRow): Promise<object | null> {
   switch (doc.docType) {
     case 'invoice':
       return FieldsRepo.getInvoice(doc.id);
-    case 'contract':
-      return FieldsRepo.getContract(doc.id);
-    case 'cv':
-      return FieldsRepo.getCv(doc.id);
+    case 'purchase_order':
+      return FieldsRepo.getPurchaseOrder(doc.id);
+    case 'receipt':
+      return FieldsRepo.getReceipt(doc.id);
     default:
       return null;
   }

@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { Card, Badge, PageHeader } from '../components/ui';
 import { InvoiceView } from '../features/detail/InvoiceView';
-import { ContractView } from '../features/detail/ContractView';
-import { CvView } from '../features/detail/CvView';
-import type { ContractFields, CvFields, InvoiceFields } from '@idp/schemas';
+import { PurchaseOrderView } from '../features/detail/PurchaseOrderView';
+import { ReceiptView } from '../features/detail/ReceiptView';
+import type { InvoiceFields, PurchaseOrderFields, ReceiptFields } from '@idp/schemas';
 
 export const Route = createFileRoute('/documents/$id')({
   component: DocumentDetailPage,
@@ -69,10 +69,10 @@ function DocumentDetailPage() {
           {doc.fields ? (
             doc.docType === 'invoice' ? (
               <InvoiceView fields={doc.fields as InvoiceFields} />
-            ) : doc.docType === 'contract' ? (
-              <ContractView fields={doc.fields as ContractFields} />
-            ) : doc.docType === 'cv' ? (
-              <CvView fields={doc.fields as CvFields} />
+            ) : doc.docType === 'purchase_order' ? (
+              <PurchaseOrderView fields={doc.fields as PurchaseOrderFields} />
+            ) : doc.docType === 'receipt' ? (
+              <ReceiptView fields={doc.fields as ReceiptFields} />
             ) : (
               <Card>No structured fields for unknown type.</Card>
             )

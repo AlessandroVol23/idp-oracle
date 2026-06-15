@@ -103,7 +103,7 @@ async function main() {
     console.log(`  ✓ credential ${CREDENTIAL_NAME} created`);
 
     const region = process.env.OCI_GENAI_REGION ?? 'eu-frankfurt-1';
-    const model = process.env.OCI_GENAI_MODEL ?? 'cohere.command-r-plus-08-2024';
+    const model = process.env.OCI_GENAI_MODEL ?? 'meta.llama-3.3-70b-instruct';
     const url = `https://inference.generativeai.${region}.oci.oraclecloud.com/20231130/actions/chat`;
     const smokeParams = JSON.stringify({
       provider: 'ocigenai',
