@@ -41,7 +41,7 @@ function DocumentDetailPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-0">
           <object
-            data={api.fileUrl(doc.id)}
+            data={`${api.fileUrl(doc.id)}#toolbar=0&navpanes=0&view=FitH`}
             type={doc.mimeType}
             className="h-[800px] w-full rounded-lg"
           >
