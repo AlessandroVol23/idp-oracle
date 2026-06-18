@@ -1,7 +1,7 @@
 import oracledb from 'oracledb';
 import { withConnection } from '../pool.js';
 import { fieldsPayloadRowSchema, type FieldsPayload } from '../schemas.js';
-import type { InvoiceFields, PurchaseOrderFields, ReceiptFields } from '@idp/schemas';
+import type { InvoiceFields, PurchaseOrderFields, DeliveryNoteFields } from '@idp/schemas';
 
 async function upsertFields(documentId: string, payload: object): Promise<void> {
   await withConnection(async (conn) => {
@@ -42,7 +42,7 @@ export const FieldsRepo = {
   upsertPurchaseOrder(id: string, fields: PurchaseOrderFields): Promise<void> {
     return upsertFields(id, fields);
   },
-  upsertReceipt(id: string, fields: ReceiptFields): Promise<void> {
+  upsertDeliveryNote(id: string, fields: DeliveryNoteFields): Promise<void> {
     return upsertFields(id, fields);
   },
 
@@ -52,7 +52,7 @@ export const FieldsRepo = {
   getPurchaseOrder(id: string): Promise<FieldsPayload | null> {
     return fetchFieldsForDoc(id);
   },
-  getReceipt(id: string): Promise<FieldsPayload | null> {
+  getDeliveryNote(id: string): Promise<FieldsPayload | null> {
     return fetchFieldsForDoc(id);
   },
 };

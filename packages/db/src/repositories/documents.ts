@@ -221,7 +221,7 @@ export const DocumentsRepo = {
          WHERE a.id = HEXTORAW(:id)
            AND b.id != HEXTORAW(:id)
            AND b.embedding IS NOT NULL
-           AND b.doc_type IN ('invoice', 'purchase_order', 'receipt')
+           AND b.doc_type IN ('invoice', 'purchase_order', 'delivery_note')
            AND b.status = 'done'
          ORDER BY DISTANCE
          FETCH FIRST :k ROWS ONLY`,

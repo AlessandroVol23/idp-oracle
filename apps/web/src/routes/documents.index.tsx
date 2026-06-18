@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { Card, Badge, PageHeader } from '../components/ui';
 
 const searchSchema = z.object({
-  docType: z.enum(['invoice', 'purchase_order', 'receipt', 'unknown']).optional(),
+  docType: z.enum(['invoice', 'purchase_order', 'delivery_note', 'unknown']).optional(),
   status: z
     .enum([
       'pending',
@@ -48,7 +48,7 @@ function DocumentsListPage() {
           <option value="">All types</option>
           <option value="invoice">Invoices</option>
           <option value="purchase_order">Purchase orders</option>
-          <option value="receipt">Receipts</option>
+          <option value="delivery_note">Delivery notes</option>
           <option value="unknown">Unknown</option>
         </select>
         <select

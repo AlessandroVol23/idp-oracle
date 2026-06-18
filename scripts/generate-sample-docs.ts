@@ -6,10 +6,10 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { createElement } from 'react';
 import { InvoicePDF } from './templates/InvoicePDF.js';
 import { PurchaseOrderPDF } from './templates/PurchaseOrderPDF.js';
-import { ReceiptPDF } from './templates/ReceiptPDF.js';
-import { makeInvoice, makePurchaseOrder, makeReceipt } from './templates/factories.js';
+import { DeliveryNotePDF } from './templates/DeliveryNotePDF.js';
+import { makeInvoice, makePurchaseOrder, makeDeliveryNote } from './templates/factories.js';
 
-type DocType = 'invoice' | 'purchase_order' | 'receipt';
+type DocType = 'invoice' | 'purchase_order' | 'delivery_note';
 
 interface Args {
   count: number;
@@ -18,12 +18,12 @@ interface Args {
   out: string;
 }
 
-const ALL_TYPES: DocType[] = ['invoice', 'purchase_order', 'receipt'];
+const ALL_TYPES: DocType[] = ['invoice', 'purchase_order', 'delivery_note'];
 
 const TYPE_META: Record<DocType, { subdir: string; prefix: string }> = {
   invoice: { subdir: 'invoices', prefix: 'invoice' },
   purchase_order: { subdir: 'purchase-orders', prefix: 'purchase-order' },
-  receipt: { subdir: 'receipts', prefix: 'receipt' },
+  delivery_note: { subdir: 'delivery-notes', prefix: 'delivery-note' },
 };
 
 function parseArgs(argv: string[]): Args {
@@ -61,7 +61,7 @@ async function generateOne(type: DocType, idx: number, outDir: string): Promise<
   } else if (type === 'purchase_order') {
     await writePdf(createElement(PurchaseOrderPDF, { data: makePurchaseOrder() }), file);
   } else {
-    await writePdf(createElement(ReceiptPDF, { data: makeReceipt() }), file);
+    await writePdf(createElement(DeliveryNotePDF, { data: makeDeliveryNote() }), file);
   }
   return file;
 }

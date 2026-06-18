@@ -23,8 +23,8 @@ function HomePage() {
         <Card>
           <h2 className="mb-2 text-lg font-medium">Documents</h2>
           <p className="mb-4 text-sm text-slate-600">
-            Browse processed invoices, purchase orders, and receipts. Open any document to see the
-            extracted fields and similar documents found via vector search.
+            Browse processed purchase orders, delivery notes, and invoices. Open any document to see
+            the extracted fields and similar documents found via vector search.
           </p>
           <Link to="/documents" className="text-sm font-medium text-slate-900 underline">
             See documents →

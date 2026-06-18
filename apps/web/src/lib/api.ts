@@ -1,5 +1,5 @@
 import type { DocType, DocStatus, DocumentEnvelope } from '@idp/shared';
-import type { InvoiceFields, PurchaseOrderFields, ReceiptFields } from '@idp/schemas';
+import type { InvoiceFields, PurchaseOrderFields, DeliveryNoteFields } from '@idp/schemas';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
@@ -16,7 +16,7 @@ export interface DocumentDetail extends DocumentEnvelope {
   fields:
     | (InvoiceFields & { _id: string })
     | (PurchaseOrderFields & { _id: string })
-    | (ReceiptFields & { _id: string })
+    | (DeliveryNoteFields & { _id: string })
     | null;
 }
 

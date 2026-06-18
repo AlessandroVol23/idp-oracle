@@ -4,7 +4,7 @@ Everybody wants to build AI applications.
 But nobody knows a good use case.
 
 One use case I have seen over and over again is processing incoming business documents.
-In this article, I will show you how to build an Intelligent Document Processing (IDP) platform that ingests **invoices, purchase orders, and receipts**, classifies them, and pulls out their structured fields — the kind of accounts-payable and procurement paperwork that lands in every finance inbox.
+In this article, I will show you how to build an Intelligent Document Processing (IDP) platform around the **procure-to-pay** cycle: it ingests **purchase orders, delivery notes, and invoices**, classifies them, and pulls out their structured fields — the procurement paperwork that lands in every finance inbox.
 
 The twist: we do all of it inside **one** data store.
 
@@ -52,11 +52,11 @@ AWS provides only compute and hosting. Everything *about* a document — the ori
 
 ## The documents we process
 
-The application detects and structures incoming documents. We defined three categories, all from the accounts-payable / procurement world:
+The application detects and structures incoming documents. We picked the three documents of the **procure-to-pay** cycle:
 
-- **Invoices** — for accounts payable
-- **Purchase orders** — for procurement
-- **Receipts** — for expense management
+- **Purchase order** — you order the goods
+- **Delivery note** — the goods arrive (items and quantities, but no prices)
+- **Invoice** — you get billed
 
 For each type we generated a handful of sample PDFs and **embedded these labeled examples** into the database. When a new document arrives, the app **compares its embedding against those labeled examples** to decide which type it most resembles. There is no rules engine and no fine-tuning — just vectors and distance.
 
@@ -82,11 +82,11 @@ Documents of the same type land near each other; different types land further ap
 
 To classify a new document, we embed it and measure the distance to the labeled examples we already stored. The closest examples win.
 
-For example, when a new document comes in we check whether it sits closer to an invoice, a purchase order, or a receipt:
+For example, when a new document comes in we check whether it sits closer to a purchase order, a delivery note, or an invoice:
 
-- `distance(new, invoice-sample)    = 0.8` ❌
 - `distance(new, purchase-order-sample) = 0.1` ✅
-- `distance(new, receipt-sample)    = 0.6` ❌
+- `distance(new, delivery-note-sample)  = 0.7` ❌
+- `distance(new, invoice-sample)        = 0.4` ❌
 
 The smallest distance is the most similar, so we classify the new document as a purchase order.
 
@@ -138,7 +138,7 @@ CREATE TABLE documents (
   extracted_text    CLOB,
   embedding         VECTOR(384, FLOAT32),
   CONSTRAINT documents_doc_type_chk
-    CHECK (doc_type IN ('invoice', 'purchase_order', 'receipt', 'unknown')),
+    CHECK (doc_type IN ('invoice', 'purchase_order', 'delivery_note', 'unknown')),
   CONSTRAINT documents_status_chk
     CHECK (status IN ('pending','text_extracted','classified','fields_extracted','embedded','done','failed'))
 );
@@ -315,7 +315,7 @@ SELECT b.doc_type
 FROM documents a, documents b
 WHERE a.id = :new
   AND b.id != :new
-  AND b.doc_type IN ('invoice', 'purchase_order', 'receipt')
+  AND b.doc_type IN ('invoice', 'purchase_order', 'delivery_note')
   AND b.status = 'done'
 ORDER BY VECTOR_DISTANCE(a.embedding, b.embedding, COSINE)
 FETCH FIRST 5 ROWS ONLY;
@@ -323,11 +323,13 @@ FETCH FIRST 5 ROWS ONLY;
 
 This is the only classification step. No LLM is involved. The same vector that powers the "similar documents" panel in the UI also assigns the document type — it simply **compares document embeddings**.
 
+How well does pure-vector classification do here? On the seeded corpus, a leave-one-out k-NN test lands around **90%**: delivery notes are easy (they have no prices or totals, so their embeddings sit far from the money documents), while the occasional miss is an invoice classified as a purchase order — the two are structurally similar (both are line items, taxes, and a total). That's the honest trade-off of classifying with a general-purpose embedding model and no LLM. If you needed to close that gap, the natural move is a hybrid of the two approaches above: fall back to an LLM classification call (another `UTL_TO_GENERATE_TEXT`) only when the nearest-neighbor vote is low-confidence.
+
 ### Step 5 — Extracting fields with `UTL_TO_GENERATE_TEXT`
 
 Vectors tell us **what** a document is. They can't tell us **what's in it**.
 
-For that we need structured output: vendor and invoice number for an invoice, PO number and supplier and expected delivery date for a purchase order, merchant and payment method and line items for a receipt. Different fields per type, returned as typed JSON.
+For that we need structured output: vendor and invoice number for an invoice, PO number and supplier and expected delivery date for a purchase order, delivery-note number and carrier and the delivered items for a delivery note. Different fields per type, returned as typed JSON.
 
 This is the one place where we still call an LLM, and the database makes the call for us via `DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT`, routed to OCI Generative AI:
 
@@ -373,10 +375,10 @@ pnpm seed      # uploads every sample PDF and waits for ingest
 ```
   ✓ invoice-01.pdf         type=invoice         status=done  3.1s
   ✓ purchase-order-01.pdf  type=purchase_order  status=done  2.8s
-  ✓ receipt-01.pdf         type=receipt         status=done  2.6s
+  ✓ delivery-note-01.pdf   type=delivery_note   status=done  2.6s
   ...
 Summary
-  by type:   {"invoice":10,"purchase_order":10,"receipt":10}
+  by type:   {"invoice":10,"purchase_order":10,"delivery_note":10}
   by status: {"done":30}
 ```
 

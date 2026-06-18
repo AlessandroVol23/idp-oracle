@@ -40,8 +40,8 @@ async function fieldsForDoc(doc: DocumentRow): Promise<object | null> {
       return FieldsRepo.getInvoice(doc.id);
     case 'purchase_order':
       return FieldsRepo.getPurchaseOrder(doc.id);
-    case 'receipt':
-      return FieldsRepo.getReceipt(doc.id);
+    case 'delivery_note':
+      return FieldsRepo.getDeliveryNote(doc.id);
     default:
       return null;
   }

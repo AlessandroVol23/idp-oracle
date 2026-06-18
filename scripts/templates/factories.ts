@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { InvoiceFields, PurchaseOrderFields, ReceiptFields } from '@idp/schemas';
+import type { InvoiceFields, PurchaseOrderFields, DeliveryNoteFields } from '@idp/schemas';
 
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -88,36 +88,34 @@ export function makePurchaseOrder(): PurchaseOrderFields {
   };
 }
 
-const PAYMENT_METHODS = [
-  'Visa ****4242',
-  'Mastercard ****5318',
-  'Amex ****1007',
-  'Cash',
-  'Apple Pay',
-  'Debit ****8890',
-];
+const UNITS = ['pcs', 'boxes', 'pallets', 'cartons', 'units', 'kg', 'reels'];
+const CARRIERS = ['DHL Freight', 'UPS', 'FedEx Ground', 'DB Schenker', 'Kuehne + Nagel'];
 
-export function makeReceipt(): ReceiptFields {
-  const lineItems = makeLineItems(1, 8, 2, 120);
-  const { subtotal, tax, total } = totals(lineItems, 0.08);
-  const merchant = faker.company.name();
+export function makeDeliveryNote(): DeliveryNoteFields {
+  const itemCount = faker.number.int({ min: 2, max: 9 });
+  const lineItems = Array.from({ length: itemCount }, () => ({
+    description: faker.commerce.productName(),
+    quantity: faker.number.int({ min: 1, max: 40 }),
+    unit: faker.helpers.arrayElement(UNITS),
+  }));
+  const supplier = faker.company.name();
+  const recipient = faker.company.name();
 
   return {
     envelope: {
-      docType: 'receipt',
-      summary: `Receipt from ${merchant}`,
+      docType: 'delivery_note',
+      summary: `Delivery note from ${supplier} to ${recipient}`,
       language: 'en',
       pageCount: 1,
       confidence: 1,
     },
-    merchant,
-    receiptNumber: `R-${faker.number.int({ min: 100000, max: 999999 })}`,
-    purchaseDate: isoDate(faker.date.recent({ days: 30 })),
-    paymentMethod: faker.helpers.arrayElement(PAYMENT_METHODS),
-    currency: 'USD',
-    subtotal,
-    tax,
-    total,
+    deliveryNoteNumber: `DN-${faker.number.int({ min: 10000, max: 99999 })}`,
+    poReference: `PO-${faker.number.int({ min: 10000, max: 99999 })}`,
+    supplier,
+    recipient,
+    deliveryDate: isoDate(faker.date.recent({ days: 30 })),
+    shipTo: `${faker.location.streetAddress()}, ${faker.location.city()}, ${faker.location.countryCode()}`,
+    carrier: faker.helpers.arrayElement(CARRIERS),
     lineItems,
   };
 }

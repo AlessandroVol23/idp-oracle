@@ -47,7 +47,7 @@ SELECT JSON {
 FROM documents d WITH UPDATE
 WHERE d.doc_type = 'purchase_order' WITH CHECK OPTION;
 
-CREATE OR REPLACE JSON RELATIONAL DUALITY VIEW receipt_dv AS
+CREATE OR REPLACE JSON RELATIONAL DUALITY VIEW delivery_note_dv AS
 SELECT JSON {
   '_id'              : d.id,
   'docType'          : d.doc_type,
@@ -67,7 +67,7 @@ SELECT JSON {
   )
 }
 FROM documents d WITH UPDATE
-WHERE d.doc_type = 'receipt' WITH CHECK OPTION;
+WHERE d.doc_type = 'delivery_note' WITH CHECK OPTION;
 
 CREATE OR REPLACE JSON RELATIONAL DUALITY VIEW document_dv AS
 SELECT JSON {

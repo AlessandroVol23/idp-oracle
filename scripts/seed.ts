@@ -49,7 +49,7 @@ async function uploadAndWait(filePath: string, base: string): Promise<DocResult>
 
 async function listFiles(): Promise<string[]> {
   const out: string[] = [];
-  for (const subdir of ['invoices', 'purchase-orders', 'receipts']) {
+  for (const subdir of ['invoices', 'purchase-orders', 'delivery-notes']) {
     const full = join(SAMPLES_DIR, subdir);
     try {
       for (const f of await readdir(full)) {

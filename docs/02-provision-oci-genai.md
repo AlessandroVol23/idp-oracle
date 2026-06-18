@@ -68,7 +68,7 @@ OCI_GENAI_MODEL=meta.llama-3.3-70b-instruct
 
 | Model | Notes |
 |---|---|
-| `meta.llama-3.3-70b-instruct` | Default in this repo. The model Oracle's own 26ai docs use in their `UTL_TO_GENERATE_TEXT` example. Good price and reliable structured JSON for invoices / purchase orders / receipts. |
+| `meta.llama-3.3-70b-instruct` | Default in this repo. The model Oracle's own 26ai docs use in their `UTL_TO_GENERATE_TEXT` example. Good price and reliable structured JSON for purchase orders / delivery notes / invoices. |
 | `cohere.command-a-03-2025` | Cohere Command A — the successor to the retired Command R+. Strong on nested schemas (`lineItems[]`). |
 | `meta.llama-4-maverick-17b-128e-instruct-fp8` | Newer Llama 4 option if you want to experiment. |
 

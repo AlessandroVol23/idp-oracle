@@ -17,7 +17,7 @@ CREATE TABLE documents (
   extracted_text    CLOB,
   embedding         VECTOR(384, FLOAT32),
   CONSTRAINT documents_doc_type_chk
-    CHECK (doc_type IN ('invoice', 'purchase_order', 'receipt', 'unknown')),
+    CHECK (doc_type IN ('invoice', 'purchase_order', 'delivery_note', 'unknown')),
   CONSTRAINT documents_status_chk
     CHECK (status IN ('pending','text_extracted','classified','fields_extracted','embedded','done','failed'))
 );

@@ -57,7 +57,7 @@ const STATUS_TONE: Record<string, string> = {
 const TYPE_TONE: Record<string, string> = {
   invoice: 'bg-amber-100 text-amber-800',
   purchase_order: 'bg-purple-100 text-purple-800',
-  receipt: 'bg-emerald-100 text-emerald-800',
+  delivery_note: 'bg-emerald-100 text-emerald-800',
   unknown: 'bg-slate-100 text-slate-700',
 };
 

@@ -4,8 +4,8 @@ import { api } from '../lib/api';
 import { Card, Badge, PageHeader } from '../components/ui';
 import { InvoiceView } from '../features/detail/InvoiceView';
 import { PurchaseOrderView } from '../features/detail/PurchaseOrderView';
-import { ReceiptView } from '../features/detail/ReceiptView';
-import type { InvoiceFields, PurchaseOrderFields, ReceiptFields } from '@idp/schemas';
+import { DeliveryNoteView } from '../features/detail/DeliveryNoteView';
+import type { InvoiceFields, PurchaseOrderFields, DeliveryNoteFields } from '@idp/schemas';
 
 export const Route = createFileRoute('/documents/$id')({
   component: DocumentDetailPage,
@@ -71,8 +71,8 @@ function DocumentDetailPage() {
               <InvoiceView fields={doc.fields as InvoiceFields} />
             ) : doc.docType === 'purchase_order' ? (
               <PurchaseOrderView fields={doc.fields as PurchaseOrderFields} />
-            ) : doc.docType === 'receipt' ? (
-              <ReceiptView fields={doc.fields as ReceiptFields} />
+            ) : doc.docType === 'delivery_note' ? (
+              <DeliveryNoteView fields={doc.fields as DeliveryNoteFields} />
             ) : (
               <Card>No structured fields for unknown type.</Card>
             )
