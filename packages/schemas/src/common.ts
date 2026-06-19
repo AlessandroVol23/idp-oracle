@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const commonEnvelope = z.object({
-  docType: z.enum(['invoice', 'contract', 'cv', 'unknown']),
+  docType: z.enum(['invoice', 'purchase_order', 'delivery_note', 'unknown']),
   summary: z.string().min(1).max(500),
   language: z.string().length(2),
   pageCount: z.number().int().positive().nullable(),
@@ -11,7 +11,7 @@ export const commonEnvelope = z.object({
 export type CommonEnvelope = z.infer<typeof commonEnvelope>;
 
 export const classificationResult = z.object({
-  docType: z.enum(['invoice', 'contract', 'cv', 'unknown']),
+  docType: z.enum(['invoice', 'purchase_order', 'delivery_note', 'unknown']),
   confidence: z.number().min(0).max(1).nullable(),
 });
 

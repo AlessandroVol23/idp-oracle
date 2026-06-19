@@ -1,5 +1,12 @@
-export const DOC_TYPES = ['invoice', 'contract', 'cv', 'unknown'] as const;
+export const DOC_TYPES = ['invoice', 'purchase_order', 'delivery_note', 'unknown'] as const;
 export type DocType = (typeof DOC_TYPES)[number];
+
+export const DOC_TYPE_LABELS: Record<DocType, string> = {
+  invoice: 'Invoice',
+  purchase_order: 'Purchase order',
+  delivery_note: 'Delivery note',
+  unknown: 'Unknown',
+};
 
 export const DOC_STATUSES = [
   'pending',

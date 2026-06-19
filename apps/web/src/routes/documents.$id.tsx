@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { Card, Badge, PageHeader } from '../components/ui';
 import { InvoiceView } from '../features/detail/InvoiceView';
-import { ContractView } from '../features/detail/ContractView';
-import { CvView } from '../features/detail/CvView';
-import type { ContractFields, CvFields, InvoiceFields } from '@idp/schemas';
+import { PurchaseOrderView } from '../features/detail/PurchaseOrderView';
+import { DeliveryNoteView } from '../features/detail/DeliveryNoteView';
+import type { InvoiceFields, PurchaseOrderFields, DeliveryNoteFields } from '@idp/schemas';
 
 export const Route = createFileRoute('/documents/$id')({
   component: DocumentDetailPage,
@@ -41,7 +41,7 @@ function DocumentDetailPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-0">
           <object
-            data={api.fileUrl(doc.id)}
+            data={`${api.fileUrl(doc.id)}#toolbar=0&navpanes=0&view=FitH`}
             type={doc.mimeType}
             className="h-[800px] w-full rounded-lg"
           >
@@ -69,10 +69,10 @@ function DocumentDetailPage() {
           {doc.fields ? (
             doc.docType === 'invoice' ? (
               <InvoiceView fields={doc.fields as InvoiceFields} />
-            ) : doc.docType === 'contract' ? (
-              <ContractView fields={doc.fields as ContractFields} />
-            ) : doc.docType === 'cv' ? (
-              <CvView fields={doc.fields as CvFields} />
+            ) : doc.docType === 'purchase_order' ? (
+              <PurchaseOrderView fields={doc.fields as PurchaseOrderFields} />
+            ) : doc.docType === 'delivery_note' ? (
+              <DeliveryNoteView fields={doc.fields as DeliveryNoteFields} />
             ) : (
               <Card>No structured fields for unknown type.</Card>
             )

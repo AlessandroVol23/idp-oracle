@@ -12,7 +12,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Link to="/" className="text-lg font-semibold tracking-tight">
             IDP <span className="text-slate-400">·</span>{' '}
-            <span className="text-slate-500">Oracle 26ai</span>
+            <span className="text-slate-500">Oracle AI Database 26ai</span>
           </Link>
           <nav className="flex gap-4 text-sm">
             <Link to="/upload" className="text-slate-600 hover:text-slate-900" activeProps={{ className: 'text-slate-900 font-medium' }}>

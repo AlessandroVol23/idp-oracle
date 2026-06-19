@@ -66,12 +66,12 @@ export async function ingestDocument(documentId: string): Promise<DocStatus> {
         if (doc.docType === 'invoice') {
           const fields = await extractFieldsInDb(text, 'invoice');
           await FieldsRepo.upsertInvoice(documentId, fields);
-        } else if (doc.docType === 'contract') {
-          const fields = await extractFieldsInDb(text, 'contract');
-          await FieldsRepo.upsertContract(documentId, fields);
-        } else if (doc.docType === 'cv') {
-          const fields = await extractFieldsInDb(text, 'cv');
-          await FieldsRepo.upsertCv(documentId, fields);
+        } else if (doc.docType === 'purchase_order') {
+          const fields = await extractFieldsInDb(text, 'purchase_order');
+          await FieldsRepo.upsertPurchaseOrder(documentId, fields);
+        } else if (doc.docType === 'delivery_note') {
+          const fields = await extractFieldsInDb(text, 'delivery_note');
+          await FieldsRepo.upsertDeliveryNote(documentId, fields);
         }
         await DocumentsRepo.updateStatus(documentId, 'fields_extracted');
       }

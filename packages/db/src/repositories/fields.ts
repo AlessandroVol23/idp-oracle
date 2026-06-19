@@ -1,7 +1,7 @@
 import oracledb from 'oracledb';
 import { withConnection } from '../pool.js';
 import { fieldsPayloadRowSchema, type FieldsPayload } from '../schemas.js';
-import type { InvoiceFields, ContractFields, CvFields } from '@idp/schemas';
+import type { InvoiceFields, PurchaseOrderFields, DeliveryNoteFields } from '@idp/schemas';
 
 async function upsertFields(documentId: string, payload: object): Promise<void> {
   await withConnection(async (conn) => {
@@ -39,20 +39,20 @@ export const FieldsRepo = {
   upsertInvoice(id: string, fields: InvoiceFields): Promise<void> {
     return upsertFields(id, fields);
   },
-  upsertContract(id: string, fields: ContractFields): Promise<void> {
+  upsertPurchaseOrder(id: string, fields: PurchaseOrderFields): Promise<void> {
     return upsertFields(id, fields);
   },
-  upsertCv(id: string, fields: CvFields): Promise<void> {
+  upsertDeliveryNote(id: string, fields: DeliveryNoteFields): Promise<void> {
     return upsertFields(id, fields);
   },
 
   getInvoice(id: string): Promise<FieldsPayload | null> {
     return fetchFieldsForDoc(id);
   },
-  getContract(id: string): Promise<FieldsPayload | null> {
+  getPurchaseOrder(id: string): Promise<FieldsPayload | null> {
     return fetchFieldsForDoc(id);
   },
-  getCv(id: string): Promise<FieldsPayload | null> {
+  getDeliveryNote(id: string): Promise<FieldsPayload | null> {
     return fetchFieldsForDoc(id);
   },
 };

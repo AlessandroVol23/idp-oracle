@@ -5,16 +5,26 @@ import { faker } from '@faker-js/faker';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { createElement } from 'react';
 import { InvoicePDF } from './templates/InvoicePDF.js';
-import { ContractPDF } from './templates/ContractPDF.js';
-import { CvPDF } from './templates/CvPDF.js';
-import { makeInvoice, makeContract, makeCv } from './templates/factories.js';
+import { PurchaseOrderPDF } from './templates/PurchaseOrderPDF.js';
+import { DeliveryNotePDF } from './templates/DeliveryNotePDF.js';
+import { makeInvoice, makePurchaseOrder, makeDeliveryNote } from './templates/factories.js';
+
+type DocType = 'invoice' | 'purchase_order' | 'delivery_note';
 
 interface Args {
   count: number;
-  type: 'invoice' | 'contract' | 'cv' | 'all';
+  type: DocType | 'all';
   seed: number;
   out: string;
 }
+
+const ALL_TYPES: DocType[] = ['invoice', 'purchase_order', 'delivery_note'];
+
+const TYPE_META: Record<DocType, { subdir: string; prefix: string }> = {
+  invoice: { subdir: 'invoices', prefix: 'invoice' },
+  purchase_order: { subdir: 'purchase-orders', prefix: 'purchase-order' },
+  delivery_note: { subdir: 'delivery-notes', prefix: 'delivery-note' },
+};
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
@@ -35,46 +45,31 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-const CONTRACT_TITLES = [
-  'Master Services Agreement',
-  'Software Licensing Agreement',
-  'Mutual Non-Disclosure Agreement',
-  'Statement of Work',
-  'Reseller Agreement',
-];
-
 async function writePdf(node: React.ReactElement, outPath: string): Promise<void> {
   await mkdir(dirname(outPath), { recursive: true });
   const buffer = await renderToBuffer(node);
   await writeFile(outPath, buffer);
 }
 
-async function generateOne(type: 'invoice' | 'contract' | 'cv', idx: number, outDir: string): Promise<string> {
+async function generateOne(type: DocType, idx: number, outDir: string): Promise<string> {
   const padded = String(idx + 1).padStart(2, '0');
+  const { subdir, prefix } = TYPE_META[type];
+  const file = join(outDir, subdir, `${prefix}-${padded}.pdf`);
+
   if (type === 'invoice') {
-    const data = makeInvoice();
-    const file = join(outDir, 'invoices', `invoice-${padded}.pdf`);
-    await writePdf(createElement(InvoicePDF, { data }), file);
-    return file;
+    await writePdf(createElement(InvoicePDF, { data: makeInvoice() }), file);
+  } else if (type === 'purchase_order') {
+    await writePdf(createElement(PurchaseOrderPDF, { data: makePurchaseOrder() }), file);
+  } else {
+    await writePdf(createElement(DeliveryNotePDF, { data: makeDeliveryNote() }), file);
   }
-  if (type === 'contract') {
-    const data = makeContract();
-    const title = faker.helpers.arrayElement(CONTRACT_TITLES);
-    const file = join(outDir, 'contracts', `contract-${padded}.pdf`);
-    await writePdf(createElement(ContractPDF, { data, title }), file);
-    return file;
-  }
-  const data = makeCv();
-  const file = join(outDir, 'cvs', `cv-${padded}.pdf`);
-  await writePdf(createElement(CvPDF, { data }), file);
   return file;
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   faker.seed(args.seed);
-  const types: ('invoice' | 'contract' | 'cv')[] =
-    args.type === 'all' ? ['invoice', 'contract', 'cv'] : [args.type];
+  const types: DocType[] = args.type === 'all' ? ALL_TYPES : [args.type];
 
   console.log(`generating ${args.count} of each [${types.join(', ')}] with seed ${args.seed}`);
   for (const t of types) {

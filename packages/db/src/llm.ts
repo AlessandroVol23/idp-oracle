@@ -15,7 +15,7 @@ const EXTRACT_RETRIES = 1;
 
 function generationParams(maxTokens: number): string {
   const region = process.env.OCI_GENAI_REGION ?? 'eu-frankfurt-1';
-  const model = process.env.OCI_GENAI_MODEL ?? 'cohere.command-r-plus-08-2024';
+  const model = process.env.OCI_GENAI_MODEL ?? 'meta.llama-3.3-70b-instruct';
   return JSON.stringify({
     provider: 'ocigenai',
     credential_name: CREDENTIAL_NAME,

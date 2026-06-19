@@ -134,7 +134,7 @@ export const DocumentsRepo = {
       const result = await conn.execute<Record<string, unknown>>(
         `SELECT DBMS_VECTOR_CHAIN.UTL_TO_SUMMARY(
                   extracted_text,
-                  JSON('{"provider":"database","glevel":"sentence","numSentences":3}')
+                  JSON('{"provider":"database","glevel":"sentence","numParagraphs":3}')
                 ) AS SUMMARY
          FROM documents WHERE id = HEXTORAW(:id)`,
         { id },
@@ -153,6 +153,10 @@ export const DocumentsRepo = {
   },
 
   async setEmbedding(id: string): Promise<void> {
+    // VECTOR_EMBEDDING embeds the whole extracted_text in one shot, which is only
+    // valid because the sample documents are short, single-page files that fit the
+    // model's token window (all_MiniLM_L12_v2 truncates past ~256 word pieces).
+    // For larger documents, chunk first: UTL_TO_TEXT -> UTL_TO_CHUNKS -> UTL_TO_EMBEDDINGS.
     await withConnection(async (conn) => {
       await conn.execute(
         `UPDATE documents
@@ -217,7 +221,7 @@ export const DocumentsRepo = {
          WHERE a.id = HEXTORAW(:id)
            AND b.id != HEXTORAW(:id)
            AND b.embedding IS NOT NULL
-           AND b.doc_type IN ('invoice', 'contract', 'cv')
+           AND b.doc_type IN ('invoice', 'purchase_order', 'delivery_note')
            AND b.status = 'done'
          ORDER BY DISTANCE
          FETCH FIRST :k ROWS ONLY`,
