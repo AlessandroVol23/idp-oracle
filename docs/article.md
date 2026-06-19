@@ -25,9 +25,7 @@ Building one usually means stitching together several datastores:
 
 In this article, I want to demonstrate how you can build all of that with just one datastore: **Oracle AI Database 26ai**.
 
-## What is Oracle AI Database 26ai?
-
-At Oracle AI World in October 2025, Oracle renamed its flagship database from "Oracle Database" to **Oracle AI Database**. The current long-term-support release is **Oracle AI Database 26ai**, which supersedes Oracle Database 23ai (under the hood it is still the 23.x engine). I'll call it **26ai** for short.
+## What is Oracle Database 26ai?
 
 The idea is to bring AI **into the database engine**.
 Instead of wiring up separate OpenAI, Cohere, and vector-store APIs, the database can do the work for you.
