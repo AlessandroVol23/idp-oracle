@@ -1,6 +1,6 @@
-# Provision Oracle Autonomous AI Database 26ai
+# Provision Oracle AI Database (Autonomous)
 
-The rest of the tutorial assumes you have a running 26ai instance with a wallet downloaded locally. This takes about 5 minutes.
+The rest of the tutorial assumes you have a running Oracle AI Database instance with a wallet downloaded locally. This takes about 5 minutes.
 
 ## 1. Sign up for OCI Always Free
 
@@ -17,7 +17,7 @@ Settings that matter:
 | Display name | `idp` (or anything readable) |
 | Workload type | **Transaction Processing** |
 | Always Free | ON |
-| Choose database version | **26ai** (open the dropdown; the default is often `19c`, which does **not** have `VECTOR`, `DBMS_VECTOR_CHAIN`, or JSON Duality Views) |
+| Choose database version | **the latest Oracle AI Database version** (open the dropdown; the default is often `19c`, which does **not** have `VECTOR`, `DBMS_VECTOR_CHAIN`, or JSON Duality Views) |
 | Administrator password | Strong, unique. Save it in a password manager. You will need it for `ORACLE_ADMIN_PASSWORD` in `.env`. |
 | Access type | **Secure access from everywhere** |
 | Require mutual TLS (mTLS) | Required (auto-set by the previous choice) |
@@ -28,7 +28,7 @@ Click **Create**, wait ~2 minutes for state `Available`.
 
 Verify on the detail page:
 
-- **Database version** reads `26ai`. If it says `19c`, terminate and recreate with 26ai explicitly selected.
+- **Database version** is the latest Oracle AI Database release (it must include AI Vector Search). If it says `19c`, terminate and recreate, explicitly selecting the newer version.
 - **Mutual TLS (mTLS) authentication** reads `Required`.
 
 ## 3. Download the wallet
@@ -117,8 +117,8 @@ Next: set up OCI Generative AI for in-database classify + extract. See [02-provi
 
 | Symptom | Cause |
 |---|---|
-| `Database version: 19c` on detail page | Workload + region defaults to 19c. Terminate, recreate, explicitly pick 26ai in the version dropdown. |
+| `Database version: 19c` on detail page | Workload + region defaults to 19c. Terminate, recreate, explicitly pick the latest Oracle AI Database version in the dropdown. |
 | `ORA-01017 invalid username/password` | Password mismatch. `dotenv` treats `#` as a comment delimiter — quote the value. |
 | `NJS-505 unable to initiate TLS connection`, `bad decrypt` | `ORACLE_WALLET_PASSWORD` missing or wrong. node-oracledb thin mode decrypts `ewallet.pem` and needs the password set at wallet download. |
 | `pnpm db:setup` skipping the ADMIN bootstrap phase | Pass `--skip-bootstrap` only on re-runs when `idp` already exists. The default behavior bootstraps. |
-| `ORA-40666 qjsngenfullStrmJObj:4` selecting from a duality view | Known 26ai bug with nested subqueries in duality view projections (as of 23.26.2.2.0). The repo reads fields directly from `document_fields` instead — see `packages/db/src/repositories/fields.ts`. |
+| `ORA-40666 qjsngenfullStrmJObj:4` selecting from a duality view | Known Oracle AI Database bug with nested subqueries in duality view projections (as of build 23.26.2.2.0). The repo reads fields directly from `document_fields` instead — see `packages/db/src/repositories/fields.ts`. |

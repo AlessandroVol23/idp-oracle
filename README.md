@@ -1,4 +1,4 @@
-# Intelligent Document Processor — Oracle AI Database 26ai
+# Intelligent Document Processor — Oracle AI Database
 
 Companion code for the article [_Build an Intelligent Document Processor in One Data Store_](./docs/article.md).
 
@@ -7,7 +7,7 @@ Documents (purchase orders, delivery notes, invoices) go through this pipeline:
 ![Ingest pipeline](./docs/ingest-process.png)
 
 1. **Upload** to a Hono API running on Lambda (Function URL).
-2. The file is stored as a `BLOB` in Oracle AI Database 26ai.
+2. The file is stored as a `BLOB` in Oracle AI Database.
 3. `DBMS_VECTOR_CHAIN.UTL_TO_TEXT` extracts text **inside the database** (embedded text only — no OCR for scanned/image PDFs).
 4. `DBMS_VECTOR_CHAIN.UTL_TO_SUMMARY` generates a deterministic extractive gist **inside the database**.
 5. `VECTOR_EMBEDDING` produces a 384-dim vector **inside the database** from an ONNX model loaded into Oracle (on the whole text here because the sample docs are short; chunk larger docs with `UTL_TO_CHUNKS` → `UTL_TO_EMBEDDINGS`).
@@ -15,14 +15,14 @@ Documents (purchase orders, delivery notes, invoices) go through this pipeline:
 7. `DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT` calls **OCI Generative AI** (`meta.llama-3.3-70b-instruct` by default) **from the database** to extract typed JSON fields. Validated with Zod, written through a **JSON Duality View** into `documents` + `document_fields`.
 8. The frontend reads the doc, renders fields, and shows similar documents via `VECTOR_DISTANCE`.
 
-Everything _about_ the document lives in one Oracle AI Database 26ai instance — BLOB + extracted text + structured JSON + vector — and every AI step either runs inside the Oracle process or is initiated from it via `DBMS_VECTOR_CHAIN`. AWS provides only compute (Lambda + S3 + CloudFront).
+Everything _about_ the document lives in one Oracle AI Database instance — BLOB + extracted text + structured JSON + vector — and every AI step either runs inside the Oracle process or is initiated from it via `DBMS_VECTOR_CHAIN`. AWS provides only compute (Lambda + S3 + CloudFront).
 
 > **Demo only.** The Lambda Function URL has no auth. The `.env` file is the only source of secrets. Do not expose this stack publicly.
 
 ## Prereqs
 
 - Node 20+, pnpm 10+
-- An OCI Free account with an **Autonomous AI Database 26ai** (Always Free tier)
+- An OCI Free account with an **Oracle AI Database** (Autonomous, Always Free tier)
 - An OCI **API key** under your user (see _OCI Generative AI setup_ below)
 - `aws` CLI configured if you want to deploy the Lambda/S3/CloudFront stack
 
@@ -102,7 +102,7 @@ docs/                   — Provisioning guides and the long-form article
 
 ## Docs
 
-- [Provision Oracle Autonomous AI Database 26ai](./docs/01-provision-oracle.md) — create the DB, download the wallet, run migrations.
+- [Provision Oracle AI Database (Autonomous)](./docs/01-provision-oracle.md) — create the DB, download the wallet, run migrations.
 - [Provision OCI Generative AI for in-DB classify + extract](./docs/02-provision-oci-genai.md) — API key, fingerprint, OCIDs, register the credential.
 - [Article: Build an Intelligent Document Processor in One Data Store](./docs/article.md) — the long-form writeup of why and how.
 
