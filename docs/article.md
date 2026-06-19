@@ -23,11 +23,11 @@ Building one usually means stitching together several datastores:
 
 …sometimes even more.
 
-In this article, I want to demonstrate how you can build all of that with just one datastore: **Oracle AI Database 26ai**.
+In this article, I want to demonstrate how you can build all of that with just one datastore: **Oracle AI Database**.
 
-## What is Oracle Database 26ai?
+## What is Oracle AI Database?
 
-The idea is to bring AI **into the database engine**.
+**Oracle AI Database** is Oracle's AI-native database — its flagship database with AI built **into the engine** rather than bolted on through external services.
 Instead of wiring up separate OpenAI, Cohere, and vector-store APIs, the database can do the work for you.
 
 Oracle doesn't just give you a `VECTOR` data type (you could get that from a Postgres extension too). You also get text extraction, chunking, embeddings, vector search, and even calls out to generative-AI models — all driven from SQL and PL/SQL via the `DBMS_VECTOR_CHAIN` package.
@@ -44,9 +44,9 @@ The frontend and backend run on AWS. The database lives in the free tier of Orac
 - Frontend: React SPA (Vite) + TanStack Router
 - Backend: Hono API on AWS Lambda (Function URL)
 - Hosting: S3 + CloudFront
-- Database: Oracle AI Database 26ai (OCI Autonomous, Always Free tier)
+- Database: Oracle AI Database (OCI Autonomous, Always Free tier)
 
-AWS provides only compute and hosting. Everything *about* a document — the original file, the extracted text, the structured JSON, and the vector — lives in 26ai.
+AWS provides only compute and hosting. Everything *about* a document — the original file, the extracted text, the structured JSON, and the vector — lives in Oracle AI Database.
 
 ## The documents we process
 
@@ -95,7 +95,7 @@ The smallest distance is the most similar, so we classify the new document as a 
 To follow along you need:
 
 - **Node 20+ and pnpm 10+**
-- An **OCI Free account** with an **Autonomous AI Database 26ai** (Always Free tier), with the wallet downloaded locally
+- An **OCI Free account** with an **Oracle AI Database** (Autonomous, Always Free tier), with the wallet downloaded locally
 - An **OCI API key** for OCI Generative AI (used by the extraction step)
 - An **AWS account** (only if you want to deploy; you can run everything locally without it)
 
@@ -165,7 +165,7 @@ The per-type structured fields are read and written through **JSON Relational Du
 
 ### Loading the embedding model
 
-26ai generates embeddings *inside* the database from an ONNX model you upload once. We use Oracle's pre-built `all_MiniLM_L12_v2.onnx` (384-dim output), loaded with `DBMS_VECTOR.LOAD_ONNX_MODEL` and registered under the name `doc_embedder`. `pnpm db:setup-onnx` does the download and load and prints:
+Oracle AI Database generates embeddings *inside* the database from an ONNX model you upload once. We use Oracle's pre-built `all_MiniLM_L12_v2.onnx` (384-dim output), loaded with `DBMS_VECTOR.LOAD_ONNX_MODEL` and registered under the name `doc_embedder`. `pnpm db:setup-onnx` does the download and load and prints:
 
 ```
 Phase 1: ADMIN pulls all_MiniLM_L12_v2.onnx into DATA_PUMP_DIR
@@ -236,7 +236,7 @@ WHERE id = HEXTORAW(:id);
 
 ### Step 2 — Summaries with `UTL_TO_SUMMARY`
 
-26ai can summarize a document with `UTL_TO_SUMMARY` and the in-database (`"database"`) provider, which uses Oracle Text — no external call, nothing to pay per request. This produces an **extractive** summary: the most representative sentences pulled straight from the document.
+Oracle AI Database can summarize a document with `UTL_TO_SUMMARY` and the in-database (`"database"`) provider, which uses Oracle Text — no external call, nothing to pay per request. This produces an **extractive** summary: the most representative sentences pulled straight from the document.
 
 ```sql
 SELECT DBMS_VECTOR_CHAIN.UTL_TO_SUMMARY(
@@ -248,7 +248,7 @@ SELECT DBMS_VECTOR_CHAIN.UTL_TO_SUMMARY(
 Two things to get right here:
 
 - The length parameter for the database provider is **`numParagraphs`**, not `numSentences` — even when `glevel` is `sentence`. There is no `numSentences` parameter; `numParagraphs` doubles as the sentence count when `glevel` is `sentence`.
-- If you want an **abstractive** summary (one the model rewrites in its own words), don't reach for `UTL_TO_SUMMARY`'s OCI Generative AI provider — at the time of writing, the Generative AI summarization model and endpoint it relied on have been retired, so that path is documented as not working in 26ai. Generate an abstractive summary separately with `UTL_TO_GENERATE_TEXT` and a "summarize this" prompt instead:
+- If you want an **abstractive** summary (one the model rewrites in its own words), don't reach for `UTL_TO_SUMMARY`'s OCI Generative AI provider — at the time of writing, the Generative AI summarization model and endpoint it relied on have been retired, so the current Oracle docs note that path does not work. Generate an abstractive summary separately with `UTL_TO_GENERATE_TEXT` and a "summarize this" prompt instead:
 
 ```sql
 SELECT DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT(
@@ -267,7 +267,7 @@ The demo uses the cheap extractive summary in the UI; the abstractive call above
 
 ### Step 3 — Embeddings with `VECTOR_EMBEDDING`
 
-Before we can classify by vectors, we need a vector. 26ai generates one inside the database from the ONNX model we loaded earlier:
+Before we can classify by vectors, we need a vector. Oracle AI Database generates one inside the database from the ONNX model we loaded earlier:
 
 ```sql
 UPDATE documents
@@ -279,7 +279,11 @@ No external embedding service, no second store. The 384-dim vector ends up in th
 
 **One important note on size.** `VECTOR_EMBEDDING` here embeds the *entire* extracted text in a single call. That is fine **only because our documents are short, single-page files** that fit inside the model's input window (`all_MiniLM_L12_v2` truncates input past ~256 word pieces). If you feed it a long multi-page report, the tail of the document is silently dropped and the embedding gets blurry.
 
-For larger documents, chunk first and embed each chunk. 26ai has a purpose-built chain for exactly this:
+For larger documents, chunk first and embed each chunk. Oracle AI Database has a purpose-built chain for exactly this — `UTL_TO_TEXT` extracts the text, `UTL_TO_CHUNKS` splits it into bounded passages, and `UTL_TO_EMBEDDINGS` turns each chunk into its own vector:
+
+![Chunking flow: UTL_TO_TEXT extracts plain text, UTL_TO_CHUNKS splits it into chunks, UTL_TO_EMBEDDINGS turns each chunk into a 384-dim vector](chunking-flow.png)
+
+In one SQL statement the whole chain looks like this:
 
 ```sql
 -- TEXT -> CHUNKS -> EMBEDDINGS, in one statement
@@ -346,7 +350,7 @@ SELECT DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT(
 
 A few things worth calling out:
 
-- The model defaults to **`meta.llama-3.3-70b-instruct`** — the model Oracle's own 26ai docs use in their example, and one that's broadly available. Swapping it is a one-line `.env` change (`OCI_GENAI_MODEL`). Cohere's `cohere.command-a-03-2025` is a strong alternative. Avoid `cohere.command-r-plus-08-2024` / `cohere.command-r-08-2024`: those are deprecated and scheduled to retire on **2026-07-10**.
+- The model defaults to **`meta.llama-3.3-70b-instruct`** — the model Oracle's own docs use in their example, and one that's broadly available. Swapping it is a one-line `.env` change (`OCI_GENAI_MODEL`). Cohere's `cohere.command-a-03-2025` is a strong alternative. Avoid `cohere.command-r-plus-08-2024` / `cohere.command-r-08-2024`: those are deprecated and scheduled to retire on **2026-07-10**.
 - The `url` is the OCI Generative AI **Chat** endpoint, derived from your region: `https://inference.generativeai.<region>.oci.oraclecloud.com/20231130/actions/chat`.
 - This call needs the `OCI_CRED` credential and IAM policy from the setup step above — it won't work without them.
 
