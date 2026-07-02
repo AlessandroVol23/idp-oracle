@@ -4,51 +4,61 @@ Everybody wants to build AI applications.
 But nobody knows a good use case.
 
 One use case I have seen over and over again is processing incoming business documents.
-In this article, I will show you how to build an Intelligent Document Processing (IDP) platform around the **procure-to-pay** cycle: it ingests **purchase orders, delivery notes, and invoices**, classifies them, and pulls out their structured fields — the procurement paperwork that lands in every finance inbox.
+In this article, I will show you how to build an Intelligent Document Processing (IDP) platform around the **procure-to-pay** cycle: it ingests **purchase orders, delivery notes, and invoices**, classifies them, and pulls out their structured fields.
 
 The twist: we do all of it inside **one** data store.
 
-## The issue with datastores
+## The Issue with Data Stores
 
 IDP platforms are nothing new.
 They are built and used in many companies already.
 It is the typical internal tool where a bit of AI saves a lot of manual data entry.
 
-Building one usually means stitching together several datastores:
+Building one usually means stitching together several data stores:
 
-- S3 for the document blobs
-- DynamoDB for key/values
-- Pinecone for the vectors
-- A SQL database for aggregations
+- **S3** for the document blobs
+- **DynamoDB** for key/values
+- **Pinecone** for the vectors
+- A **SQL** database for aggregations
 
 …sometimes even more.
 
-In this article, I want to demonstrate how you can build all of that with just one datastore: **Oracle AI Database**.
+In this article, I want to demonstrate how you can build all of that with just one data store: **Oracle AI Database**.
 
-## What is Oracle AI Database?
+## What Is Oracle AI Database?
 
-**Oracle AI Database** is Oracle's AI-native database — its flagship database with AI built **into the engine** rather than bolted on through external services.
+**Oracle AI Database** is Oracle's AI-native database, its flagship database with AI built **into the engine** rather than bolted on through external services.
+
+It is a *converged* database, which means it doesn't just support typical SQL workloads.
+It is a multi-model database, which lets you also:
+- store JSON documents
+- store relational rows
+- store vectors 
+- store BLOB files
+- … and more!
+
 Instead of wiring up separate OpenAI, Cohere, and vector-store APIs, the database can do the work for you.
 
-Oracle doesn't just give you a `VECTOR` data type (you could get that from a Postgres extension too). You also get text extraction, chunking, embeddings, vector search, and even calls out to generative-AI models — all driven from SQL and PL/SQL via the `DBMS_VECTOR_CHAIN` package.
+Oracle doesn't just give you a `VECTOR` data type (you could get that from a Postgres extension too). You also get text extraction, chunking, embeddings, vector search, and even calls out to generative-AI models. 
+All driven from SQL and PL/SQL via the `DBMS_VECTOR_CHAIN` package.
 
 Let's build with it.
 
-## The architecture
+## The Architecture
 
 We have a typical REST + SPA architecture.
 The frontend and backend run on AWS. The database lives in the free tier of Oracle Cloud (OCI).
 
-![](architecture.png)
+![Architecture diagram: a React SPA on S3 and CloudFront calls a Hono API on AWS Lambda, which connects to Oracle AI Database on OCI](architecture.png)
 
-- Frontend: React SPA (Vite) + TanStack Router
-- Backend: Hono API on AWS Lambda (Function URL)
-- Hosting: S3 + CloudFront
-- Database: Oracle AI Database (OCI Autonomous, Always Free tier)
+- **Frontend**: React SPA (Vite) + TanStack Router
+- **Backend**: Hono API on AWS Lambda (Function URL)
+- **Hosting**: S3 + CloudFront
+- **Database**: Oracle AI Database (OCI Autonomous, Always Free tier)
 
-AWS provides only compute and hosting. Everything *about* a document — the original file, the extracted text, the structured JSON, and the vector — lives in Oracle AI Database.
+AWS provides only compute and hosting. Everything *about* a document (the original file, the extracted text, the structured JSON, and the vector), lives in Oracle AI Database.
 
-## The documents we process
+## The Documents We Process
 
 The application detects and structures incoming documents. We picked the three documents of the **procure-to-pay** cycle:
 
@@ -58,23 +68,47 @@ The application detects and structures incoming documents. We picked the three d
 
 For each type we generated a handful of sample PDFs and **embedded these labeled examples** into the database. When a new document arrives, the app **compares its embedding against those labeled examples** to decide which type it most resembles. There is no rules engine and no fine-tuning — just vectors and distance.
 
-### Uploading documents
+We want to get specific fields from each document. 
+For example, for invoices we look for the following data (in a Zod schema):
 
-![](uploading-docs.png)
+```ts
+// packages/schemas/src/invoice.ts
+export const invoiceFields = z.object({
+  envelope: commonEnvelope,
+  vendor: z.string(),
+  invoiceNumber: z.string(),
+  invoiceDate: z.string(),
+  dueDate: z.string().nullable(),
+  currency: z.string().length(3),
+  subtotal: z.number(),
+  tax: z.number(),
+  total: z.number(),
+  lineItems: z.array(invoiceLineItem),
+});
+```
 
-You upload a document, which kicks off the ingest process (explained in detail below).
+Our AI is extracting exactly this data.
+In an IDP application this data is used for further processing like sending out the order or validating invoices. 
 
-### Viewing documents and content
+### Viewing Documents and Content
 
-![](docs-app.png)
+![The app's document detail view showing the original PDF, its extracted fields, and similar documents found via vector search](docs-app.png)
 
-In the app you can open any document to see the original PDF, the extracted fields (which differ per type), and similar documents found via vector search.
+In the application you can open any document to see the original PDF, the extracted fields, and similar documents found via vector search.
 
-## A two-minute primer on vectors
+### Uploading Documents
+
+![The app's upload screen for adding a new document to be classified and processed](uploading-docs.png)
+
+If you want to upload a new document you can do so as well! 
+The uploader stores the document in the database, embeds it, and finds similar documents again. 
+More details about this process follow in the rest of the article.
+
+## A Two-Minute Primer on Vectors
 
 A vector embedding is just a list of numbers that represents the *meaning* of a piece of text. You can picture each document as a point in space.
 
-![](vectors.png)
+![Documents plotted as points in vector space, where documents of the same type cluster together and different types sit farther apart](vectors.png)
 
 Documents of the same type land near each other; different types land further apart.
 
@@ -88,7 +122,7 @@ For example, when a new document comes in we check whether it sits closer to a p
 
 The smallest distance is the most similar, so we classify the new document as a purchase order.
 
-![](vector-distances.png)
+![A new document compared by distance to a purchase order, delivery note, and invoice sample; the nearest sample wins the classification](vector-distances.png)
 
 ## Prerequisites
 
@@ -108,14 +142,14 @@ When the database is provisioned and `.env` is filled in (see `.env.example`), b
 
 ```bash
 pnpm install
-pnpm db:setup                 # creates the idp user, schema, indexes, duality views
+pnpm db:setup                 # creates the idp user, schema, and indexes
 pnpm db:setup-onnx            # loads the ONNX embedding model as "doc_embedder"
 pnpm db:setup-oci-credential  # registers the OCI Generative AI credential + smoke-tests it
 ```
 
-## Setting up the database
+## Setting Up the Database
 
-### The schema
+### The Schema
 
 The whole application lives in two tables. `documents` holds the file and everything we derive from it, including the 384-dimension embedding as a native `VECTOR` column:
 
@@ -161,9 +195,9 @@ CREATE VECTOR INDEX documents_embedding_idx
   WITH TARGET ACCURACY 95;
 ```
 
-The per-type structured fields are read and written through **JSON Relational Duality Views** (one per document type), so the API can treat each document as a single JSON object while the rows underneath stay relational. Full DDL is in [`packages/db/migrations`](../packages/db/migrations).
+The per-type structured fields live in the `document_fields` table as a native `JSON` column, written with a `MERGE` upsert and read back with `JSON_SERIALIZE`. Full DDL is in [`packages/db/migrations`](../packages/db/migrations).
 
-### Loading the embedding model
+### Loading the Embedding Model
 
 Oracle AI Database generates embeddings *inside* the database from an ONNX model you upload once. We use Oracle's pre-built `all_MiniLM_L12_v2.onnx` (384-dim output), loaded with `DBMS_VECTOR.LOAD_ONNX_MODEL` and registered under the name `doc_embedder`. `pnpm db:setup-onnx` does the download and load and prints:
 
@@ -176,7 +210,7 @@ Phase 2: idp loads "doc_embedder" from DATA_PUMP_DIR
   ✓ embedding dimension = 384
 ```
 
-### Registering the OCI Generative AI credential
+### Registering the OCI Generative AI Credential
 
 The extraction step (the only LLM call in the pipeline) runs *from* the database via `DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT`, which calls OCI Generative AI. For that, the database needs a credential built from your OCI API key:
 
@@ -196,7 +230,8 @@ END;
 /
 ```
 
-You also need the IAM policy `allow group <your-group> to manage generative-ai-family in tenancy`. `pnpm db:setup-oci-credential` grants the database privileges, opens the outbound network ACL to the OCI Generative AI host, registers `OCI_CRED`, and runs a smoke test:
+You also need the IAM policy `allow group <your-group> to manage generative-ai-family in tenancy`. 
+`pnpm db:setup-oci-credential` grants the database privileges, opens the outbound network ACL to the OCI Generative AI host, registers `OCI_CRED`, and runs a smoke test:
 
 ```
 Phase 3: smoke test UTL_TO_GENERATE_TEXT against meta.llama-3.3-70b-instruct in eu-frankfurt-1
@@ -205,11 +240,11 @@ Phase 3: smoke test UTL_TO_GENERATE_TEXT against meta.llama-3.3-70b-instruct in 
 
 If you see `PONG`, the whole chain (API key → fingerprint → network → credential → model) works.
 
-## Ingesting documents
+## Ingesting Documents
 
 The core of the application is the ingest pipeline.
 
-![](ingest-process.png)
+![The six-step ingest pipeline: store the file, extract text, summarize, embed, classify with k-NN, and extract the fields](ingest-process.png)
 
 When a document arrives, the pipeline:
 
@@ -222,9 +257,12 @@ When a document arrives, the pipeline:
 
 It sounds straightforward, and it is — but it's worth pausing on the fact that **one database** stores the file, extracts its text, summarizes it, computes the embedding, runs the vector search, and makes the LLM call. Let's look at each step.
 
-### Step 1 — Text extraction with `UTL_TO_TEXT`
+### Step 1 — Text Extraction with `UTL_TO_TEXT`
 
-`DBMS_VECTOR_CHAIN.UTL_TO_TEXT` reads a `BLOB` (or `CLOB`) and returns the document's text as a `CLOB`. It uses the Oracle Text engine and handles many formats — the docs name PDF, DOC, JSON, XML, and HTML, and Oracle Text supports around 150 file types in total.
+The first step extracts all text from the PDF.
+In the database we use the function `DBMS_VECTOR_CHAIN.UTL_TO_TEXT` for that. 
+It can read a file (BLOB) and returns the text within the file.
+We save the extracted text in the column `extracted_text`.
 
 ```sql
 UPDATE documents
@@ -232,11 +270,15 @@ SET extracted_text = DBMS_VECTOR_CHAIN.UTL_TO_TEXT(file_blob)
 WHERE id = HEXTORAW(:id);
 ```
 
-**Important caveat:** `UTL_TO_TEXT` extracts *embedded* text. It does **not** perform OCR. Oracle is explicit that "a scanned document is usually an image and AUTO_FILTER does not perform optical character recognition." So a scanned or image-only PDF will come back empty. For those, you need a separate OCR step or a vision-capable model to turn the pixels into text *before* this step. Our sample documents are digitally generated PDFs, so plain `UTL_TO_TEXT` is enough.
+
+**Important caveat:** `UTL_TO_TEXT` can only read embedded text. It can not understand images, scans, or hand-written annotations on your documents. For those, you typically need a vision-capable LLM.
 
 ### Step 2 — Summaries with `UTL_TO_SUMMARY`
 
-Oracle AI Database can summarize a document with `UTL_TO_SUMMARY` and the in-database (`"database"`) provider, which uses Oracle Text — no external call, nothing to pay per request. This produces an **extractive** summary: the most representative sentences pulled straight from the document.
+In the next step, we want a summary of the document. 
+For that, we use the SQL function `UTL_TO_SUMMARY`. 
+With the `database` provider we use here, the summary is produced by Oracle Text inside the database — an extractive summary of the most representative sentences, not an LLM call.
+If you want a generative summary instead, `UTL_TO_SUMMARY` can also be pointed at an external provider such as Claude or OpenAI.
 
 ```sql
 SELECT DBMS_VECTOR_CHAIN.UTL_TO_SUMMARY(
@@ -245,29 +287,10 @@ SELECT DBMS_VECTOR_CHAIN.UTL_TO_SUMMARY(
 ) FROM documents WHERE id = HEXTORAW(:id);
 ```
 
-Two things to get right here:
-
-- The length parameter for the database provider is **`numParagraphs`**, not `numSentences` — even when `glevel` is `sentence`. There is no `numSentences` parameter; `numParagraphs` doubles as the sentence count when `glevel` is `sentence`.
-- If you want an **abstractive** summary (one the model rewrites in its own words), don't reach for `UTL_TO_SUMMARY`'s OCI Generative AI provider — at the time of writing, the Generative AI summarization model and endpoint it relied on have been retired, so the current Oracle docs note that path does not work. Generate an abstractive summary separately with `UTL_TO_GENERATE_TEXT` and a "summarize this" prompt instead:
-
-```sql
-SELECT DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT(
-  'Summarize the following document in three sentences:' || CHR(10) || :text,
-  JSON('{
-    "provider":        "ocigenai",
-    "credential_name": "OCI_CRED",
-    "url":             "https://inference.generativeai.eu-frankfurt-1.oci.oraclecloud.com/20231130/actions/chat",
-    "model":           "meta.llama-3.3-70b-instruct",
-    "chatRequest":     { "maxTokens": 256 }
-  }')
-) FROM dual;
-```
-
-The demo uses the cheap extractive summary in the UI; the abstractive call above is there if you want a more readable one.
-
 ### Step 3 — Embeddings with `VECTOR_EMBEDDING`
 
-Before we can classify by vectors, we need a vector. Oracle AI Database generates one inside the database from the ONNX model we loaded earlier:
+Before we can classify by vectors, we need a vector. 
+Oracle generates one inside the database from the ONNX model we loaded earlier:
 
 ```sql
 UPDATE documents
@@ -277,9 +300,9 @@ WHERE id = HEXTORAW(:id);
 
 No external embedding service, no second store. The 384-dim vector ends up in the same row as the BLOB and the extracted text.
 
-**One important note on size.** `VECTOR_EMBEDDING` here embeds the *entire* extracted text in a single call. That is fine **only because our documents are short, single-page files** that fit inside the model's input window (`all_MiniLM_L12_v2` truncates input past ~256 word pieces). If you feed it a long multi-page report, the tail of the document is silently dropped and the embedding gets blurry.
-
-For larger documents, chunk first and embed each chunk. Oracle AI Database has a purpose-built chain for exactly this — `UTL_TO_TEXT` extracts the text, `UTL_TO_CHUNKS` splits it into bounded passages, and `UTL_TO_EMBEDDINGS` turns each chunk into its own vector:
+**One important note on size.** `VECTOR_EMBEDDING` here embeds the *entire* extracted text in a single call. That is fine since our documents are quite small.
+For larger documents, you need to **chunk** your documents first!
+Oracle has a built-in mechanism for that as well with `UTL_TO_CHUNKS`.
 
 ![Chunking flow: UTL_TO_TEXT extracts plain text, UTL_TO_CHUNKS splits it into chunks, UTL_TO_EMBEDDINGS turns each chunk into a 384-dim vector](chunking-flow.png)
 
@@ -299,41 +322,121 @@ FROM documents d,
 WHERE d.id = HEXTORAW(:id);
 ```
 
-You'd then store one embedding row per chunk and search across them. `UTL_TO_EMBEDDINGS` even caps input at 4000 characters per element to nudge you toward chunking. We keep the single-call version for the demo because the documents are bounded; reach for the chunking chain the moment they aren't.
+For us, embedding the documents directly suffices.
 
-### Step 4 — Classifying with k-NN (no LLM)
+### Step 4 — Classifying with k-NN 
 
 There are two ways to classify a document:
 
 1. Ask an LLM "what kind of document is this?"
 2. Ask your vectors which labeled examples it resembles.
 
-You could do both. To show what the database alone can do, we go with **pure vectors**.
+We go with option 2. 
+Because it doesn't incur any LLM costs.
+And it gives us the powers of a vector store.
 
-We run a k-nearest-neighbors search: find the labeled examples closest to the new document's embedding and take the majority type.
+We run a k-nearest-neighbors search: 
+1. embed the new document
+2. find its k nearest labeled examples
+3. take the majority document type among them
 
-```sql
-SELECT b.doc_type
-FROM documents a, documents b
-WHERE a.id = :new
-  AND b.id != :new
-  AND b.doc_type IN ('invoice', 'purchase_order', 'delivery_note')
-  AND b.status = 'done'
-ORDER BY VECTOR_DISTANCE(a.embedding, b.embedding, COSINE)
-FETCH FIRST 5 ROWS ONLY;
+```ts
+// packages/db/src/repositories/documents.ts (abridged)
+async classifyByVector(id: string, k = 5, unknownThreshold = 0.5) {
+  return withConnection(async (conn) => {
+    const result = await conn.execute(
+      `SELECT b.doc_type AS DOC_TYPE,
+              VECTOR_DISTANCE(a.embedding, b.embedding, COSINE) AS DISTANCE
+       FROM documents a, documents b
+       WHERE a.id = HEXTORAW(:id)
+         AND b.id != HEXTORAW(:id)
+         AND b.embedding IS NOT NULL
+         AND b.doc_type IN ('invoice', 'purchase_order', 'delivery_note')
+         AND b.status = 'done'
+       ORDER BY DISTANCE
+       FETCH FIRST :k ROWS ONLY`,
+      { id, k },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT },
+    );
+    const neighbors = (result.rows ?? []).map((r) => ({
+      docType: r.DOC_TYPE,
+      distance: Number(r.DISTANCE),
+    }));
+
+    if (!neighbors.length || neighbors[0].distance > unknownThreshold) {
+      return { docType: 'unknown', confidence: 0 };
+    }
+
+    const counts: Record<string, number> = {};
+    for (const n of neighbors) counts[n.docType] = (counts[n.docType] ?? 0) + 1;
+    const [winner, votes] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    return { docType: winner, confidence: votes / neighbors.length };
+  });
+}
+
 ```
 
-This is the only classification step. No LLM is involved. The same vector that powers the "similar documents" panel in the UI also assigns the document type — it simply **compares document embeddings**.
+We only compare against labeled examples that finished processing (`status = 'done'`), take the `k` nearest by cosine distance, and let them vote. If even the closest example is farther than our `unknownThreshold` of `0.5`, we mark the document `unknown` instead of guessing.
 
-How well does pure-vector classification do here? On the seeded corpus, a leave-one-out k-NN test lands around **90%**: delivery notes are easy (they have no prices or totals, so their embeddings sit far from the money documents), while the occasional miss is an invoice classified as a purchase order — the two are structurally similar (both are line items, taxes, and a total). That's the honest trade-off of classifying with a general-purpose embedding model and no LLM. If you needed to close that gap, the natural move is a hybrid of the two approaches above: fall back to an LLM classification call (another `UTL_TO_GENERATE_TEXT`) only when the nearest-neighbor vote is low-confidence.
+For example, for a new purchase order the nearest neighbors might come back as (nearest first):
+- `doc_1` — distance `0.12` — purchase order
+- `doc_2` — distance `0.19` — purchase order
+- `doc_3` — distance `0.24` — purchase order
 
-### Step 5 — Extracting fields with `UTL_TO_GENERATE_TEXT`
+All three are purchase orders and well inside the threshold, so we classify the new document as a **purchase order**.
+
+### Step 5 — Extracting Fields with `UTL_TO_GENERATE_TEXT`
 
 Vectors tell us **what** a document is. They can't tell us **what's in it**.
 
-For that we need structured output: vendor and invoice number for an invoice, PO number and supplier and expected delivery date for a purchase order, delivery-note number and carrier and the delivered items for a delivery note. Different fields per type, returned as typed JSON.
+For that we need structured output.
+For example for an invoice we look for the following schema:
 
-This is the one place where we still call an LLM, and the database makes the call for us via `DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT`, routed to OCI Generative AI:
+```ts
+// packages/schemas/src/invoice.ts
+export const invoiceFields = z.object({
+  envelope: commonEnvelope,
+  vendor: z.string(),
+  invoiceNumber: z.string(),
+  invoiceDate: z.string(),
+  dueDate: z.string().nullable(),
+  currency: z.string().length(3),
+  subtotal: z.number(),
+  tax: z.number(),
+  total: z.number(),
+  lineItems: z.array(invoiceLineItem),
+});
+```
+
+This data is necessary for our business processes.
+
+
+This is the first time we actually need to call an LLM.
+And we can do that directly from the database again!
+With the function `DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT`.
+
+For each of our documents we have such a Zod validation schema.
+This schema is converted to `JSON` and passed onto our LLM call.
+
+```ts
+// packages/schemas/src/registry.ts
+export const fieldsSchemaByType = {
+  invoice: invoiceFields,
+  purchase_order: purchaseOrderFields,
+  delivery_note: deliveryNoteFields,
+} as const;
+
+export type ExtractableDocType = keyof typeof fieldsSchemaByType;
+
+export function getJsonSchemaForType(docType: ExtractableDocType): object {
+  return zodToJsonSchema(fieldsSchemaByType[docType], {
+    target: 'jsonSchema7',
+    $refStrategy: 'none',
+  });
+}
+```
+
+Then we call the database function like that: 
 
 ```sql
 SELECT DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT(
@@ -348,22 +451,21 @@ SELECT DBMS_VECTOR_CHAIN.UTL_TO_GENERATE_TEXT(
 ) AS out FROM dual;
 ```
 
-A few things worth calling out:
+In our `:prompt` we say: 
 
-- The model defaults to **`meta.llama-3.3-70b-instruct`** — the model Oracle's own docs use in their example, and one that's broadly available. Swapping it is a one-line `.env` change (`OCI_GENAI_MODEL`). Cohere's `cohere.command-a-03-2025` is a strong alternative. Avoid `cohere.command-r-plus-08-2024` / `cohere.command-r-08-2024`: those are deprecated and scheduled to retire on **2026-07-10**.
-- The `url` is the OCI Generative AI **Chat** endpoint, derived from your region: `https://inference.generativeai.<region>.oci.oraclecloud.com/20231130/actions/chat`.
-- This call needs the `OCI_CRED` credential and IAM policy from the setup step above — it won't work without them.
+```
+You extract structured fields from a document. Respond with a single JSON object….
+JSON Schema:
+${JSON.stringify(jsonSchema)}
+```
 
-The prompt includes the extracted text and a JSON Schema generated from our Zod schema for the document type. We get back a CLOB with the model's JSON answer, which we validate against the same Zod schema in TypeScript. If validation fails, we retry once with the Zod error fed back into the prompt so the model can self-correct. The typed object then goes into `document_fields.payload`.
+After the call returns, we validate all data against our Zod schema to make sure all fields are available.
+If they are not, the processing **fails**.
 
-So, per document:
+That is all for ingesting!
+We didn't need to leave our one data store at all.
 
-- One LLM call (field extraction)
-- Zero LLM calls for classification
-- Zero LLM calls for embeddings
-- Zero LLM calls for text extraction
-
-## Validate it end to end
+## Validate It End to End
 
 With the database set up, run the API and seed it with the committed sample PDFs:
 
@@ -397,3 +499,20 @@ pnpm cdk:deploy
 It's hosted on S3 + CloudFront, with the API in a single Lambda Function URL. At low scale it costs essentially nothing.
 
 Have fun trying it out!
+
+## Summary
+
+In this article, we went through a whole IDP pipeline.
+From uploading PDFs, to embedding vectors, classifying documents with k-NN, and even making our own call to OCI Generative AI. 
+All within one data store.
+
+This is one of the biggest benefits of using a converged database such as Oracle AI Database.
+
+In a traditional stack this would have been at least 4 systems:
+- S3 (BLOB)
+- Postgres (relational)
+- Pinecone (Vectors)
+- DynamoDB/MongoDB (JSON)
+
+…and additionally API calls to external LLM providers. 
+With our used database all of that stays within one system.
